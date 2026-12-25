@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>রাসেল লার্নোলজি — লাইভ ক্লাস ও হোয়াইটবোর্ড স্টুডিও</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --accent-2: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Noto Sans Bengali", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .brand span.badge {
+      font-size: 0.75rem;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select, input {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: #64748b; }
+    button.primary { background: var(--accent); border-color: var(--accent); font-weight: 600; }
+    button.record { background: var(--danger); border-color: var(--danger); font-weight: 600; }
+    button.recording { animation: pulse 1.2s infinite; }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 72px 1fr 310px;
+      flex: 1;
+      min-height: calc(100vh - 64px);
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .toolbar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar button.active {
+      background: var(--accent);
+      border-color: #60a5fa;
+    }
+    .board-area {
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 10px;
+      background: var(--panel-2);
+    }
+    .board-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 420px;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .tabs button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .card h3 { margin: 0; font-size: 0.95rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .chat-log {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .msg {
+      background: var(--panel);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .rec-item video {
+      width: 100%;
+      border-radius: 8px;
+      background: #000;
+    }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row input { flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>রাসেল লার্নোলজি</span>
+      <span class="badge">ফ্রি লাইভ স্টুডিও</span>
+      <span id="timer" class="muted">00:00</span>
+    </div>
+    <div class="controls">
+      <button id="recBtn" class="record">● রেকর্ড শুরু</button>
+      <button id="stopBtn" disabled>■ সেভ ও বন্ধ</button>
+      <button id="clearBtn">বোর্ড মুছুন</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="toolbar" aria-label="টুলবার">
+      <button class="tool active" data-tool="pen" title="কলম">✏️</button>
+      <button class="tool" data-tool="highlighter" title="হাইলাইটার">🖍️</button>
+      <button class="tool" data-tool="eraser" title="ইরেজার">🧽</button>
+      <button class="tool" data-tool="rect" title="আয়তক্ষেত্র">▭</button>
+      <button class="tool" data-tool="circle" title="বৃত্ত">◯</button>
+      <input type="color" id="colorPicker" value="#0f172a" title="রং" />
+      <input type="range" id="sizePicker" min="2" max="24" value="4" title="মোটা/চিকন" />
+    </aside>
+
+    <main class="board-area">
+      <div class="board-bar">
+        <div class="row">
+          <button id="prevPage">◀</button>
+          <span id="pageLabel">পেজ ১ / ১</span>
+          <button id="nextPage">▶</button>
+          <button id="addPage" class="primary">+ নতুন পেজ</button>
+        </div>
+        <div class="row">
+          <select id="bgMode">
+            <option value="plain">সাদা বোর্ড</option>
+            <option value="grid">গ্রিড (গণিত)</option>
+            <option value="ruled">রুলড পেজ</option>
+          </select>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="board"></canvas>
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab active" data-tab="engage">এনগেজ</button>
+        <button class="tab" data-tab="saved">ক্লাস (<span id="savedCount">0</span>)</button>
+        <button class="tab" data-tab="share">শেয়ার</button>
+      </div>
+
+      <section id="tab-engage" class="card">
+        <h3>লাইভ পোল ও প্রশ্ন</h3>
+        <input id="pollQuestion" placeholder="যেমন: ২ + ২ কত?" />
+        <button id="launchPoll" class="primary">পোল চালু করুন</button>
+        <div id="pollStatus" class="muted">কোনো পোল চালু নেই।</div>
+        <hr style="width:100%; border:0; border-top:1px solid var(--border);" />
+        <h3>স্টুডেন্ট চ্যাট</h3>
+        <div id="chatLog" class="chat-log">
+          <div class="msg"><strong>সিস্টেম:</strong> রাসেল লার্নোলজি লাইভ ক্লাসে স্বাগতম!</div>
+        </div>
+        <div class="row">
+          <input id="chatInput" placeholder="মেসেজ লিখুন..." />
+          <button id="sendChat" class="primary">পাঠান</button>
+        </div>
+      </section>
+
+      <section id="tab-saved" class="card" style="display:none;">
+        <h3>রেকর্ড করা ক্লাস</h3>
+        <div id="savedList" class="muted">এখনও কোনো ক্লাস রেকর্ড করা হয়নি।</div>
+      </section>
+
+      <section id="tab-share" class="card" style="display:none;">
+        <h3>পোস্ট ক্যাপশন ও কিউ</h3>
+        <input id="postTitle" placeholder="ক্লাসের শিরোনাম (যেমন: বীজগণিত পর্ব ১)" />
+        <textarea id="postCaption" rows="3" placeholder="YouTube / Facebook / Telegram ক্যাপশন..." style="width:100%; border-radius:8px; background:var(--panel); color:var(--text); border:1px solid var(--border); padding:8px;"></textarea>
+        <button id="copyCaption" class="primary">ক্যাপশন কপি করুন</button>
+        <div id="shareMsg" class="muted">ভিডিও সেভ ট্যাব থেকে ডাউনলোড করে সরাসরি আপলোড করুন।</div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const pages = [];
+    let pageIndex = 0;
+    let tool = 'pen';
+    let color = '#0f172a';
+    let size = 4;
+    let bgMode = 'plain';
+    let drawing = false;
+    let startX = 0, startY = 0, snapshot = null;
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const prev = pages[pageIndex];
+      canvas.width = Math.max(600, Math.floor(rect.width));
+      canvas.height = Math.max(420, Math.floor(rect.height));
+      if (prev) {
+        ctx.putImageData(prev, 0, 0);
+      } else {
+        drawBackground();
+        savePage();
+      }
+    }
+
+    function drawBackground() {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      if (bgMode === 'grid') {
+        for (let x = 0; x < canvas.width; x += 32) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+      } else if (bgMode === 'ruled') {
+        for (let y = 40; y < canvas.height; y += 34) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function savePage() {
+      pages[pageIndex] = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      updatePageLabel();
+    }
+
+    function updatePageLabel() {
+      document.getElementById('pageLabel').textContent = `পেজ ${pageIndex + 1} / ${Math.max(1, pages.length)}`;
+    }
+
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - r.left) / r.width) * canvas.width,
+        y: ((clientY - r.top) / r.height) * canvas.height
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const p = getPos(e);
+      startX = p.x; startY = p.y;
+      snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = getPos(e);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (tool === 'pen' || tool === 'highlighter' || tool === 'eraser') {
+        ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
+        ctx.globalAlpha = tool === 'highlighter' ? 0.35 : 1;
+        ctx.strokeStyle = tool === 'eraser' ? 'rgba(0,0,0,1)' : color;
+        ctx.lineWidth = tool === 'highlighter' ? size * 3 : (tool === 'eraser' ? size * 4 : size);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      } else {
+        ctx.putImageData(snapshot, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = size;
+        ctx.beginPath();
+        if (tool === 'rect') {
+          ctx.strokeRect(startX, startY, p.x - startX, p.y - startY);
+        } else if (tool === 'circle') {
+          const rad = Math.hypot(p.x - startX, p.y - startY);
+          ctx.arc(startX, startY, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    function endDraw() {
+      if (!drawing) return;
+      drawing = false;
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      savePage();
+    }
+
+    canvas.addEventListener('pointerdown', startDraw);
+    canvas.addEventListener('pointermove', moveDraw);
+    window.addEventListener('pointerup', endDraw);
+    window.addEventListener('resize', resizeCanvas);
+
+    document.querySelectorAll('.tool').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tool').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tool = btn.dataset.tool;
+      });
+    });
+
+    document.getElementById('colorPicker').addEventListener('input', e => color = e.target.value);
+    document.getElementById('sizePicker').addEventListener('input', e => size = Number(e.target.value));
+    document.getElementById('bgMode').addEventListener('change', e => {
+      bgMode = e.target.value;
+      drawBackground();
+      savePage();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      drawBackground();
+      savePage();
+    });
+
+    document.getElementById('addPage').addEventListener('click', () => {
+      savePage();
+      pages.push(null);
+      pageIndex = pages.length - 1;
+      drawBackground();
+      savePage();
+    });
+
+    document.getElementById('prevPage').addEventListener('click', () => {
+      if (pageIndex > 0) {
+        savePage();
+        pageIndex--;
+        ctx.putImageData(pages[pageIndex], 0, 0);
+        updatePageLabel();
+      }
+    });
+
+    document.getElementById('nextPage').addEventListener('click', () => {
+      if (pageIndex < pages.length - 1) {
+        savePage();
+        pageIndex++;
+        ctx.putImageData(pages[pageIndex], 0, 0);
+        updatePageLabel();
+      }
+    });
+
+    // Recording
+    let recorder = null, chunks = [], timerId = null, seconds = 0;
+    const recBtn = document.getElementById('recBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const savedList = document.getElementById('savedList');
+    let savedCount = 0;
+
+    recBtn.addEventListener('click', async () => {
+      try {
+        const stream = canvas.captureStream(30);
+        try {
+          const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mic.getAudioTracks().forEach(t => stream.addTrack(t));
+        } catch (_) {}
+        chunks = [];
+        recorder = new MediaRecorder(stream);
+        recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          savedCount++;
+          document.getElementById('savedCount').textContent = savedCount;
+          if (savedCount === 1) savedList.innerHTML = '';
+          const wrap = document.createElement('div');
+          wrap.className = 'rec-item card';
+          const title = document.getElementById('postTitle').value || `রাসেল লার্নোলজি ক্লাস #${savedCount}`;
+          wrap.innerHTML = `<strong>${title}</strong><video controls src="${url}"></video><a download="${title}.webm" href="${url}" style="color:#60a5fa;">ভিডিও ডাউনলোড</a>`;
+          savedList.prepend(wrap);
+        };
+        recorder.start();
+        seconds = 0;
+        timerId = setInterval(() => {
+          seconds++;
+          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          document.getElementById('timer').textContent = `${m}:${s}`;
+        }, 1000);
+        recBtn.disabled = true;
+        recBtn.classList.add('recording');
+        stopBtn.disabled = false;
+      } catch (err) {
+        alert('রেকর্ডিং শুরু করা যায়নি: ' + err.message);
+      }
+    });
+
+    stopBtn.addEventListener('click', () => {
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      clearInterval(timerId);
+      recBtn.disabled = false;
+      recBtn.classList.remove('recording');
+      stopBtn.disabled = true;
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['engage', 'saved', 'share'].forEach(id => {
+          document.getElementById('tab-' + id).style.display = (id === btn.dataset.tab) ? 'flex' : 'none';
+        });
+      });
+    });
+
+    // Poll & Chat
+    document.getElementById('launchPoll').addEventListener('click', () => {
+      const q = document.getElementById('pollQuestion').value.trim();
+      if (!q) return;
+      document.getElementById('pollStatus').textContent = `লাইভ পোল: "${q}" (স্টুডেন্টদের উত্তর আসছে...)`;
+    });
+
+    document.getElementById('sendChat').addEventListener('click', () => {
+      const inp = document.getElementById('chatInput');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const div = document.createElement('div');
+      div.className = 'msg';
+      div.innerHTML = `<strong>রাসেল স্যার:</strong> ${txt}`;
+      document.getElementById('chatLog').appendChild(div);
+      inp.value = '';
+    });
+
+    document.getElementById('copyCaption').addEventListener('click', () => {
+      const t = document.getElementById('postTitle').value;
+      const c = document.getElementById('postCaption').value;
+      navigator.clipboard?.writeText(`${t}\n\n${c}`);
+      document.getElementById('shareMsg').textContent = 'ক্যাপশন কপি হয়েছে!';
+    });
+
+    pages.push(null);
+    resizeCanvas();
+  </script>
+</body>
+</html>
